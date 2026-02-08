@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String?
+  password  String
+  role      Role       @default(USER)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  shortUrls ShortUrl[]
+}
+
+model ShortUrl {
+  id          String    @id @default(uuid())
+  originalUrl String
+  shortCode   String    @unique
+  clicks      Int       @default(0)
+  expiresAt   DateTime?
+  isDeleted   Boolean   @default(false)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  analytics   Click[]
+
+  @@index([shortCode])
+}
+
+model Click {
+  id          String   @id @default(uuid())
+  shortUrlId  String
+  shortUrl    ShortUrl @relation(fields: [shortUrlId], references: [id])
+  timestamp   DateTime @default(now())
+  userAgent   String?
+  ipAddress   String?
+  country     String? // For optional geo-tracking
+}
+
+enum Role {
+  USER
+  ADMIN
+}
